@@ -10,12 +10,11 @@
             "env": {
                 "MEMORYD_HOME": "~/.local/share/memoryd"
             }
+        },
+        "agent-memoryd-remote": {
+            "command": "bash",
+            "args": ["scripts/memoryd-remote.sh"]
         }
-    },
-    "agent-memoryd-remote": {
-      "command": "bash",
-      "args": ["scripts/memoryd-remote.sh"]
-    }
   }
 }
 
