@@ -88,10 +88,10 @@ os="darwin"
 arch="arm64"
 
 curl -L \
-  -o /tmp/agent-memoryd.tar.gz \
-  "https://github.com/tomnagengast/agent-memoryd/releases/download/${version}/agent-memoryd_${asset_version}_${os}_${arch}.tar.gz"
+  -o /tmp/agent-memoryd.zip \
+  "https://github.com/tomnagengast/agent-memoryd/releases/download/${version}/agent-memoryd_${asset_version}_${os}_${arch}.zip"
 mkdir -p ~/.local/bin
-tar -xzf /tmp/agent-memoryd.tar.gz -C /tmp memoryd libzvec_c_api.dylib
+unzip -o /tmp/agent-memoryd.zip memoryd libzvec_c_api.dylib -d /tmp
 install -m 755 /tmp/memoryd ~/.local/bin/memoryd
 install -m 644 /tmp/libzvec_c_api.dylib ~/.local/bin/libzvec_c_api.dylib
 memoryd --version

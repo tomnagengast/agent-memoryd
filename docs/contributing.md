@@ -33,9 +33,11 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Tag pushes run `.github/workflows/release.yml`. The workflow runs GoReleaser on a macOS arm64 runner, builds the native cgo binary, packages the bundled zvec dylib, writes `checksums.txt`, publishes the GitHub release, and updates the `memoryd-cli` cask.
+Tag pushes run `.github/workflows/release.yml`. The workflow runs GoReleaser on a macOS arm64 runner, builds the native cgo binary, signs `memoryd` and the bundled zvec dylib, notarizes the zip archive, writes `checksums.txt`, publishes the GitHub release, and updates the `memoryd-cli` cask.
 
 To publish the cask to the tap, configure a repository secret named `HOMEBREW_TAP_GITHUB_TOKEN` with write access to `tomnagengast/homebrew-tap`. This matches the `scout` release setup and writes the cask under `Casks/memoryd-cli.rb`.
+
+Tagged releases also require Apple Developer ID and App Store Connect secrets for macOS signing and notarization. See `docs/release.md` for the required secret names.
 
 ## Project Shape
 
@@ -59,7 +61,7 @@ The IPC server and client (daemon socket) live in `internal/storerpc`.
 
 `mise run install-local` builds the binary with an rpath pointing at `~/.local/lib/memoryd/` (not the working tree `./lib/` directory) and copies the native library there before installing the binary to `~/.local/bin/`. This makes the installed binary independent of the repository checkout location.
 
-`.goreleaser.yaml` is the release source of truth. The build hook downloads the macOS arm64 zvec library, and `scripts/clean-darwin-rpaths.sh` removes the absolute zvec module-cache rpath after the build so the release binary loads `libzvec_c_api.dylib` from the staged cask/archive directory.
+`.goreleaser.yaml` is the release source of truth. The build hook downloads the macOS arm64 zvec library, and `scripts/clean-darwin-rpaths.sh` removes the absolute zvec module-cache rpath after the build so the release binary loads `libzvec_c_api.dylib` from the staged cask/archive directory. Tagged macOS releases then sign the binary and dylib before GoReleaser packages the zip archive for notarization.
 
 ## Design Principles
 
