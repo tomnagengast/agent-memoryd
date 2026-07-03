@@ -198,6 +198,7 @@ func writeDefaultTo(path string, cfg Config) error {
 		"memory_context_limit": cfg.MemoryContextLimit,
 		"poll_interval":        cfg.PollInterval.String(),
 		"idle_after":           cfg.IdleAfter.String(),
+		"backfill_interval":    cfg.BackfillInterval.String(),
 	}
 	data, err := json.MarshalIndent(body, "", "  ")
 	if err != nil {
