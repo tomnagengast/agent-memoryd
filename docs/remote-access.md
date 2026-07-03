@@ -6,7 +6,7 @@ The flow, end to end:
 
 ```text
 sandbox MCP client
-  └─ contrib/remote-mcp/memoryd-remote.sh
+  └─ /usr/local/bin/memoryd (launcher shim from contrib/remote-mcp/memoryd-remote.sh)
        └─ tailscaled (userspace, ephemeral node)
             └─ ssh over the tailnet to your machine
                  └─ forced command: memoryd mcp
@@ -102,40 +102,37 @@ MEMORYD_SSH_USER=you
 MEMORYD_SSH_KEY_B64=<single-line base64 of the private key>
 ```
 
-**Setup script** (runs as root on Ubuntu, result is cached across sessions). The sandbox image ships neither an SSH client nor netcat, so install both alongside Tailscale:
+**Setup script** (runs as root on Ubuntu, result is cached across sessions). The sandbox image ships neither an SSH client nor netcat, so install both alongside Tailscale, then install the launcher on PATH as `memoryd`:
 
 ```sh
 #!/bin/bash
 curl -fsSL https://tailscale.com/install.sh | sh
 apt-get update
 apt-get install -y openssh-client netcat-openbsd
+curl -fsSL https://raw.githubusercontent.com/tomnagengast/agent-memoryd/main/contrib/remote-mcp/memoryd-remote.sh \
+  -o /usr/local/bin/memoryd
+chmod +x /usr/local/bin/memoryd
 ```
 
-The cache stores files, not processes, so `tailscaled` is started per session by the launcher script below.
+The cache stores files, not processes, so `tailscaled` is started per session by the launcher. With `raw.githubusercontent.com` unavailable under Custom network access, either allowlist it or inline the launcher into the setup script with a heredoc.
 
 ## Repository setup
 
-MCP servers registered with `claude mcp add` do not carry into cloud sessions; only the repository's `.mcp.json` does. In each repository you work on remotely, add the launcher and register it:
-
-```sh
-mkdir -p scripts
-curl -fsSL https://raw.githubusercontent.com/tomnagengast/agent-memoryd/main/contrib/remote-mcp/memoryd-remote.sh \
-  -o scripts/memoryd-remote.sh
-chmod +x scripts/memoryd-remote.sh
-```
+MCP servers registered with `claude mcp add` do not carry into cloud sessions; only the repository's `.mcp.json` does. Because the environment setup script installs the launcher as `memoryd`, the repository needs nothing but this entry — no per-repository script copies:
 
 ```json
 {
   "mcpServers": {
     "agent-memoryd": {
-      "command": "bash",
-      "args": ["scripts/memoryd-remote.sh"]
+      "type": "stdio",
+      "command": "sh",
+      "args": ["-lc", "exec memoryd mcp"]
     }
   }
 }
 ```
 
-The launcher branches on where it runs. Local sessions on the daemon host exec `memoryd mcp` directly, so the same `.mcp.json` works everywhere. Remote sessions (detected via `CLAUDE_CODE_REMOTE`, or forced with `MEMORYD_REMOTE=true` for other sandboxes) start `tailscaled` in userspace-networking mode with in-memory state, join the tailnet with the auth key, then exec `ssh` through the local SOCKS5 proxy, which also resolves the MagicDNS hostname.
+On the daemon host `memoryd` resolves to the real binary and the entry runs the MCP server directly. In a sandbox it resolves to the launcher shim, which accepts the `mcp` argument and branches: remote sessions (detected via `CLAUDE_CODE_REMOTE`, or forced with `MEMORYD_REMOTE=true` for other sandboxes) start `tailscaled` in userspace-networking mode with in-memory state, join the tailnet with the auth key, then exec `ssh` through the local SOCKS5 proxy, which also resolves the MagicDNS hostname. On any other machine the shim refuses to run rather than loop on itself.
 
 ## Verification
 

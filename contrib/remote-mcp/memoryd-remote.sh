@@ -3,6 +3,11 @@
 # runs the memoryd daemon and inside a remote sandbox (Claude Code on the web,
 # Codex cloud, Cursor background agents) reached over Tailscale + SSH.
 #
+# The sandbox environment setup script installs this file on PATH as `memoryd`,
+# so the same .mcp.json entry works everywhere with no per-repository files:
+#   { "command": "sh", "args": ["-lc", "exec memoryd mcp"] }
+# On the daemon host `memoryd` is the real binary; in a sandbox it is this shim.
+#
 # Local sessions exec `memoryd mcp` directly. Remote sessions join the tailnet
 # as an ephemeral node, then exec ssh to the daemon host; a forced command in
 # authorized_keys on that host runs `memoryd mcp`, so ssh becomes the stdio
@@ -20,11 +25,24 @@ fail() {
   exit 1
 }
 
+# Installed as `memoryd`, this shim is invoked as `memoryd mcp`. Only the MCP
+# server makes sense over the forced-command transport; reject anything else.
+case "${1:-mcp}" in
+  mcp) ;;
+  *) fail "only the mcp subcommand is supported by the remote launcher (got: $1)" ;;
+esac
+
 # Claude Code on the web sets CLAUDE_CODE_REMOTE=true. Other sandboxes can
 # export MEMORYD_REMOTE=true to force the remote path.
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ] && [ "${MEMORYD_REMOTE:-}" != "true" ]; then
-  command -v memoryd >/dev/null 2>&1 || fail "memoryd not on PATH in local session"
-  exec memoryd mcp
+  real="$(command -v memoryd 2>/dev/null || true)"
+  [ -n "${real}" ] || fail "memoryd not on PATH in local session"
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  resolved="$(cd "$(dirname "${real}")" && pwd)/$(basename "${real}")"
+  if [ "${resolved}" = "${self}" ]; then
+    fail "PATH resolves memoryd to this launcher; install the real memoryd or export MEMORYD_REMOTE=true"
+  fi
+  exec "${real}" mcp
 fi
 
 for var in TS_AUTHKEY MEMORYD_MAC_HOST MEMORYD_SSH_USER MEMORYD_SSH_KEY_B64; do
