@@ -11,6 +11,7 @@ Start with [Install](./install.md) and [Getting started](./getting-started.md) i
 | [Config](./config.md)                   | Understand `config.json`, `MEMORYD_HOME`, summarizer settings, and persisted resources. |
 | [Architecture](./architecture.md)       | See how the store, index, daemon, and MCP server fit together.                                |
 | [MCP](./mcp.md)                         | Configure the stdio server and use the memory tools.                                          |
+| [Remote access](./remote-access.md)     | Reach the daemon from cloud agent sandboxes over Tailscale + SSH.                             |
 | [Daemon](./daemon.md)                   | Run summarizer-driven transcript and git-event ingestion.                                     |
 | [Git hooks](./git-hooks.md)             | Understand managed global hooks and git event enqueueing.                                     |
 | [zvec](./zvec.md)                       | Build and configure the zvec-backed retrieval index.                                          |

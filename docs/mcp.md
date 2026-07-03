@@ -1,6 +1,6 @@
 # MCP
 
-`memoryd mcp` runs the agent-memoryd stdio MCP server. Configure your MCP client to launch the binary with the `mcp` argument.
+`memoryd mcp` runs the agent-memoryd stdio MCP server. Configure your MCP client to launch the binary with the `mcp` argument. To reach the server from a remote sandbox (Claude Code on the web, Codex cloud, Cursor background agents), see [Remote access](./remote-access.md).
 
 ```json
 {
