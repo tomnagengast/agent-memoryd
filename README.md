@@ -98,7 +98,7 @@ Add and retrieve a memory from the CLI:
 
 `embedder status`, `embedder test`, and `embedder setup ollama` configure and verify semantic-search embeddings.
 
-`reindex` backfills vector embeddings for memories that were stored without an embedder configured.
+`reindex` backfills vector embeddings for memories that were stored without an embedder configured. When an embedder is configured, the daemon also runs this backfill automatically at startup and every `backfill_interval`.
 
 `uninstall --yes` removes managed local memory resources.
 
@@ -156,7 +156,7 @@ Releases use GoReleaser, matching the `scout` deployment path. Tag pushes run `.
 - Store: a zvec-backed collection at `$MEMORYD_HOME/zvec`. All memories are stored here; no separate JSONL source of truth.
 - Ingest: daemon polling for idle transcript JSONL files and git spool events.
 - IPC: the daemon owns the store and serves CLI/MCP operations over a Unix socket. Store commands require the daemon to be running.
-- Retrieval: hybrid full-text + vector search blended in Go. Embedding is best-effort; records without vectors are full-text searchable and backfilled by `reindex`.
+- Retrieval: hybrid full-text + vector search blended in Go. Embedding is best-effort; records without vectors are full-text searchable and backfilled by `reindex` or the daemon's periodic backfill.
 
 The daemon polls configured transcript roots, waits until a transcript is idle, then passes the transcript plus existing memory summaries to the configured summarizer. Git hooks do not summarize inline; they enqueue a small event file, and the daemon passes `git show` output plus existing memory summaries to the same summarizer. The MCP `reflect` tool uses the same summarizer path for the current session. These producers store distilled memories with transcript, session, or commit references, not raw logs.
 

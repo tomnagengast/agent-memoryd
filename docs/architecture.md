@@ -26,7 +26,7 @@ Agents can call `context` to search and expand the top memory hits into bounded 
 
 Search is hybrid: it runs a full-text search (FTS) leg using zvec's `standard` tokenizer and a vector search leg using the configured embedder, then blends the two ranked lists in Go using configurable weights (`search_fts_weight`, `search_vector_weight`). When no embedder is configured or the embedder fails, only the FTS leg runs. The first-class embedder provider is Ollama via `/api/embed`; `embedder_command` remains as an escape hatch.
 
-Embedding on write is best-effort. If no embedder is configured or the embedding call fails, the vector field is stored as null and the record is still persisted and full-text searchable. `reindex` backfills embeddings for records with null vectors. `status` reports `pending_embedding` (records without vectors) and an `embedder` probe with `configured`, `ok`, and `dimension` fields.
+Embedding on write is best-effort. If no embedder is configured or the embedding call fails, the vector field is stored as null and the record is still persisted and full-text searchable. `reindex` backfills embeddings for records with null vectors, and the daemon runs the same backfill automatically at startup and every `backfill_interval` when an embedder is configured. `status` reports `pending_embedding` (records without vectors) and an `embedder` probe with `configured`, `ok`, and `dimension` fields.
 
 Manual or agent-managed updates use `add`. If an id is supplied, `add` updates that stable record. If no id is supplied, a new id is generated. Direct adds store the supplied body verbatim.
 

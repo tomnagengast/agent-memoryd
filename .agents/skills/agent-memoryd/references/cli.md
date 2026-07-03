@@ -68,7 +68,7 @@ Returns `{"ok": true, "id": "..."}`, or `{"ok": false, ...}` if not found. Remov
 memoryd reindex
 ```
 
-Backfills vector embeddings for records that were stored without one. Returns `{"ok": true}`.
+Backfills vector embeddings for records that were stored without one. Returns `{"ok": true}`. The daemon runs the same backfill automatically at startup and every `backfill_interval`; `reindex` remains useful for immediate backfill.
 
 ## embedder — configure semantic search
 
@@ -78,7 +78,7 @@ memoryd embedder test
 memoryd embedder setup ollama [--model nomic-embed-text] [--url http://127.0.0.1:11434] [--dimension 768]
 ```
 
-`status` shows the configured provider without loading a model. `test` runs one probe embedding. `setup ollama` writes Ollama provider config, clears `embedder_command`, probes `/api/embed` when available, and prints next steps. After changing embedder config, restart the daemon and run `memoryd reindex` to backfill existing records.
+`status` shows the configured provider without loading a model. `test` runs one probe embedding. `setup ollama` writes Ollama provider config, clears `embedder_command`, probes `/api/embed` when available, and prints next steps. After changing embedder config, restart the daemon, then run `memoryd reindex` for an immediate backfill or wait for the daemon's periodic backfill.
 
 ## init — set up the managed install
 

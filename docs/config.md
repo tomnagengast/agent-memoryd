@@ -46,7 +46,8 @@ When `MEMORYD_HOME` is unset, the root defaults to:
   "lock_timeout": "5s",
   "memory_context_limit": 12,
   "poll_interval": "10s",
-  "idle_after": "2m0s"
+  "idle_after": "2m0s",
+  "backfill_interval": "15m0s"
 }
 ```
 
@@ -91,6 +92,8 @@ When `MEMORYD_HOME` is unset, the root defaults to:
 `poll_interval` controls how often the daemon runs an ingest pass.
 
 `idle_after` controls how long a transcript must be unchanged before it is indexed.
+
+`backfill_interval` controls how often the daemon retries embedding backfill for records stored without vectors, such as records added while the embedder was unreachable. Default is `15m0s`. The daemon also runs one backfill at startup. Backfill is skipped entirely when no embedder is configured.
 
 ## Import
 

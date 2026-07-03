@@ -22,7 +22,7 @@ Check state first with `memoryd status` (config, store count, service, git hooks
 2. `add` is an **upsert by `id`**. Pass a stable `id` for idempotency; **omitting `id` in a loop creates duplicates**.
 3. **CLI `add` dash gotcha**: the body is a trailing positional arg. A body starting with `-` (markdown bullet) is parsed as a flag (`unknown shorthand flag`). Pass it after a `--` sentinel and use `--flag=value` form. MCP `add` is immune (body is a JSON field).
 4. Direct `add` stores the body **verbatim**. Only daemon producers and `reflect` summarize.
-5. `reindex` backfills embeddings for records that were written without an embedder or when embedding failed. It does not rebuild from a JSONL source.
+5. `reindex` backfills embeddings for records that were written without an embedder or when embedding failed. It does not rebuild from a JSONL source. The daemon also runs this backfill automatically at startup and every `backfill_interval` (default 15m) when an embedder is configured.
 6. **`uninstall --yes` deletes the entire data root** (including `zvec/`). Back up before destructive ops.
 7. CLI output is pretty JSON on stdout â€” pipe through `jq`/`python3` to extract fields.
 
@@ -42,7 +42,7 @@ From an agent, prefer the MCP tools: `search(query, project?, kind?, limit?)` â†
 
 Full flag/field details: [references/cli.md](references/cli.md) and [references/mcp.md](references/mcp.md).
 
-Enable local semantic search with `memoryd embedder setup ollama`, then restart the daemon and run `memoryd reindex`. `embedder_command` remains available as a custom escape hatch.
+Enable local semantic search with `memoryd embedder setup ollama`, then restart the daemon and run `memoryd reindex` (or wait for the daemon's periodic backfill). `embedder_command` remains available as a custom escape hatch.
 
 ## Retrieval pattern (progressive disclosure)
 

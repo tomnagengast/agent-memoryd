@@ -29,6 +29,7 @@ type Config struct {
 	MemoryContextLimit int           `json:"memory_context_limit"`
 	PollInterval       time.Duration `json:"poll_interval"`
 	IdleAfter          time.Duration `json:"idle_after"`
+	BackfillInterval   time.Duration `json:"backfill_interval"`
 }
 
 func (c Config) MarshalJSON() ([]byte, error) {
@@ -52,6 +53,7 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		MemoryContextLimit int      `json:"memory_context_limit"`
 		PollInterval       string   `json:"poll_interval"`
 		IdleAfter          string   `json:"idle_after"`
+		BackfillInterval   string   `json:"backfill_interval"`
 	}
 	return json.Marshal(diskConfig{
 		Root:               c.Root,
@@ -73,6 +75,7 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		MemoryContextLimit: c.MemoryContextLimit,
 		PollInterval:       c.PollInterval.String(),
 		IdleAfter:          c.IdleAfter.String(),
+		BackfillInterval:   c.BackfillInterval.String(),
 	})
 }
 
@@ -110,6 +113,7 @@ func Default() Config {
 		MemoryContextLimit: 12,
 		PollInterval:       10 * time.Second,
 		IdleAfter:          2 * time.Minute,
+		BackfillInterval:   15 * time.Minute,
 	}
 }
 
@@ -143,6 +147,7 @@ func Load() (Config, error) {
 		MemoryContextLimit int      `json:"memory_context_limit"`
 		PollInterval       string   `json:"poll_interval"`
 		IdleAfter          string   `json:"idle_after"`
+		BackfillInterval   string   `json:"backfill_interval"`
 	}
 	if err := json.Unmarshal(data, &disk); err != nil {
 		return Config{}, fmt.Errorf("decode config: %w", err)
@@ -226,6 +231,13 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("parse idle_after: %w", err)
 		}
 		cfg.IdleAfter = d
+	}
+	if disk.BackfillInterval != "" {
+		d, err := time.ParseDuration(disk.BackfillInterval)
+		if err != nil {
+			return Config{}, fmt.Errorf("parse backfill_interval: %w", err)
+		}
+		cfg.BackfillInterval = d
 	}
 	return cfg, nil
 }

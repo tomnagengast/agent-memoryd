@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/tomnagengast/agent-memoryd/internal/config"
+	"github.com/tomnagengast/agent-memoryd/internal/embedder"
 	"github.com/tomnagengast/agent-memoryd/internal/ingest"
 	"github.com/tomnagengast/agent-memoryd/internal/ingeststate"
 	"github.com/tomnagengast/agent-memoryd/internal/memory"
@@ -26,11 +27,17 @@ func (d Daemon) Run(ctx context.Context) error {
 	if d.Config.PollInterval <= 0 {
 		d.Config.PollInterval = 10 * time.Second
 	}
+	if d.Config.BackfillInterval <= 0 {
+		d.Config.BackfillInterval = 15 * time.Minute
+	}
 	if err := d.Once(ctx); err != nil {
 		d.Log.Warn("initial daemon pass failed", "error", err)
 	}
+	d.backfill(ctx)
 	ticker := time.NewTicker(d.Config.PollInterval)
 	defer ticker.Stop()
+	backfillTicker := time.NewTicker(d.Config.BackfillInterval)
+	defer backfillTicker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -39,8 +46,45 @@ func (d Daemon) Run(ctx context.Context) error {
 			if err := d.Once(ctx); err != nil {
 				d.Log.Warn("daemon pass failed", "error", err)
 			}
+		case <-backfillTicker.C:
+			d.backfill(ctx)
 		}
 	}
+}
+
+// backfill embeds records that are missing vectors, so records added while
+// the embedder was unreachable (boot ordering, Ollama restarts) self-heal
+// without a manual reindex. Skipped entirely when no embedder is configured,
+// since Backfill scans every record to find pending rows.
+func (d Daemon) backfill(ctx context.Context) {
+	if !d.embedderConfigured() {
+		return
+	}
+	count, err := d.Store.Backfill(ctx)
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Warn("embedding backfill failed", "error", err)
+		}
+		return
+	}
+	if count == 0 {
+		return
+	}
+	if d.Log != nil {
+		d.Log.Info("backfilled embeddings", "embedded", count)
+	}
+	if optErr := d.Store.Optimize(ctx); optErr != nil {
+		if d.Log != nil {
+			d.Log.Warn("daemon: optimize after backfill failed", "error", optErr)
+		}
+	}
+}
+
+func (d Daemon) embedderConfigured() bool {
+	return embedder.EffectiveProvider(embedder.ProviderConfig{
+		Provider: d.Config.EmbedderProvider,
+		Command:  d.Config.EmbedderCommand,
+	}) != embedder.ProviderDisabled
 }
 
 func (d Daemon) Once(ctx context.Context) (err error) {

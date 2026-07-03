@@ -54,6 +54,10 @@ The summarizer returns zero or more distilled memories. Stored git memories incl
 
 Git event failures are tracked in `ingest-state.json` with the same backoff behavior. After repeated failures, the event is moved to `spool/failed/` so the top-level spool does not block future events.
 
+## Embedding Backfill
+
+When an embedder is configured, the daemon backfills missing vector embeddings at startup and then every `backfill_interval` (default 15 minutes). Records written while the embedder was unreachable, for example when Ollama has not finished starting after login, self-heal on the next backfill pass without a manual `memoryd reindex`. The pass is skipped entirely when no embedder is configured.
+
 ## Summarizer Command
 
 The default summarizer command is:
