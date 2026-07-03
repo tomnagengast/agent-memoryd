@@ -47,8 +47,13 @@ case "${archive}" in
 esac
 
 if [ -n "${keychain_profile}" ]; then
+  keychain_args=()
+  if [ -n "${MACOS_NOTARY_KEYCHAIN:-}" ]; then
+    keychain_args=(--keychain "${MACOS_NOTARY_KEYCHAIN}")
+  fi
   xcrun notarytool submit "${archive}" \
     --keychain-profile "${keychain_profile}" \
+    ${keychain_args[@]+"${keychain_args[@]}"} \
     --wait \
     --timeout 20m
 

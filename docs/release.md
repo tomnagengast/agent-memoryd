@@ -57,7 +57,7 @@ REQUIRE_MACOS_NOTARIZATION=true \
 goreleaser release --clean
 ```
 
-`MACOS_NOTARY_KEYCHAIN_PROFILE` makes `scripts/notarize-darwin-archive.sh` submit with `--keychain-profile` instead of the `MACOS_NOTARY_KEY`/`MACOS_NOTARY_KEY_ID`/`MACOS_NOTARY_ISSUER_ID` trio used in CI.
+`MACOS_NOTARY_KEYCHAIN_PROFILE` makes `scripts/notarize-darwin-archive.sh` submit with `--keychain-profile` instead of the `MACOS_NOTARY_KEY`/`MACOS_NOTARY_KEY_ID`/`MACOS_NOTARY_ISSUER_ID` trio used in CI. Set `MACOS_NOTARY_KEYCHAIN` to a keychain path when the profile lives outside the login keychain (for example a temporary keychain created for an unattended release).
 
 ## Cut A Release
 
