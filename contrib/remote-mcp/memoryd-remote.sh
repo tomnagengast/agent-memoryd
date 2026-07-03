@@ -32,6 +32,7 @@ for var in TS_AUTHKEY MEMORYD_MAC_HOST MEMORYD_SSH_USER MEMORYD_SSH_KEY_B64; do
 done
 
 command -v tailscaled >/dev/null 2>&1 || fail "tailscaled not installed; add the Tailscale install to the environment setup script"
+command -v ssh >/dev/null 2>&1 || fail "ssh not installed; add openssh-client to the environment setup script"
 command -v nc >/dev/null 2>&1 || fail "nc not installed; add netcat-openbsd to the environment setup script"
 
 # Bring up the tailnet once per sandbox. MCP clients may launch several server

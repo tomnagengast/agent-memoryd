@@ -102,12 +102,13 @@ MEMORYD_SSH_USER=you
 MEMORYD_SSH_KEY_B64=<single-line base64 of the private key>
 ```
 
-**Setup script** (runs as root on Ubuntu, result is cached across sessions):
+**Setup script** (runs as root on Ubuntu, result is cached across sessions). The sandbox image ships neither an SSH client nor netcat, so install both alongside Tailscale:
 
 ```sh
 #!/bin/bash
 curl -fsSL https://tailscale.com/install.sh | sh
-apt-get install -y netcat-openbsd
+apt-get update
+apt-get install -y openssh-client netcat-openbsd
 ```
 
 The cache stores files, not processes, so `tailscaled` is started per session by the launcher script below.
@@ -151,6 +152,8 @@ Test the daemon-host half from any tailnet device, before involving a sandbox. S
 Two JSON lines should come back: an `initialize` result naming `agent-memoryd`, then the tool list. That confirms MagicDNS, the ACL, key auth, the forced command, and the MCP-process-to-daemon socket hop in one shot. A "Pseudo-terminal will not be allocated" warning is expected (`no-pty`). If the probe instead prints `server is closing: EOF`, stdin closed before the handshake finished — real MCP clients hold the pipe open, so this only affects probes without the `sleep`.
 
 Then start a remote session in the configured environment and ask the agent to call the memoryd `status` tool.
+
+While a remote session is connected, `tailscale status` on the daemon host should show the sandbox node owned by `tag:remote-agent`. If it shows your own user instead, the auth key was generated without the tag: the scoped ACL is not constraining that node, and unless the key is ephemeral the device entry will outlive the sandbox. Regenerate the key with the tag and delete the stray device from the admin console.
 
 ## Troubleshooting
 
