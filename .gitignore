@@ -27,6 +27,7 @@ lib/
 /agent-memoryd
 /memoryd
 coverage.out
+specs/logs/
 
 # Riptide artifacts (cloud-synced)
 .humanlayer/tasks/

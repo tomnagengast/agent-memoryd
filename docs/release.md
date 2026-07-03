@@ -44,6 +44,21 @@ The GoReleaser build uses cgo, downloads the macOS arm64 zvec library, bundles `
 
 Snapshot releases skip signing and notarization when the Apple secrets are not present. Tagged releases set `REQUIRE_MACOS_NOTARIZATION=true`, so missing signing or notary secrets fail the release instead of publishing an unnotarized artifact.
 
+## Local Release
+
+A release can also be cut from a Mac that has the Developer ID identity in its login keychain and a stored `notarytool` keychain profile (`xcrun notarytool store-credentials <name> --apple-id ... --team-id ... --password <app-specific-password>`). This avoids exporting the certificate or provisioning App Store Connect API key secrets:
+
+```sh
+GITHUB_TOKEN="$(gh auth token)" \
+HOMEBREW_TAP_GITHUB_TOKEN="$(gh auth token)" \
+MACOS_CODESIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
+MACOS_NOTARY_KEYCHAIN_PROFILE="<profile-name>" \
+REQUIRE_MACOS_NOTARIZATION=true \
+goreleaser release --clean
+```
+
+`MACOS_NOTARY_KEYCHAIN_PROFILE` makes `scripts/notarize-darwin-archive.sh` submit with `--keychain-profile` instead of the `MACOS_NOTARY_KEY`/`MACOS_NOTARY_KEY_ID`/`MACOS_NOTARY_ISSUER_ID` trio used in CI.
+
 ## Cut A Release
 
 Update `CHANGELOG.md`, merge the release commit to `main`, then create and push the next semver tag:

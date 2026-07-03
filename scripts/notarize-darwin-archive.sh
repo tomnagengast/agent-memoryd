@@ -8,10 +8,11 @@ required="${REQUIRE_MACOS_NOTARIZATION:-false}"
 key="${MACOS_NOTARY_KEY:-}"
 key_id="${MACOS_NOTARY_KEY_ID:-}"
 issuer_id="${MACOS_NOTARY_ISSUER_ID:-}"
+keychain_profile="${MACOS_NOTARY_KEYCHAIN_PROFILE:-}"
 
-if [ -z "${key}" ] && [ -z "${key_id}" ] && [ -z "${issuer_id}" ]; then
+if [ -z "${key}" ] && [ -z "${key_id}" ] && [ -z "${issuer_id}" ] && [ -z "${keychain_profile}" ]; then
   if [ "${required}" = "true" ]; then
-    echo "MACOS_NOTARY_KEY, MACOS_NOTARY_KEY_ID, and MACOS_NOTARY_ISSUER_ID are required for notarized releases" >&2
+    echo "MACOS_NOTARY_KEYCHAIN_PROFILE, or MACOS_NOTARY_KEY, MACOS_NOTARY_KEY_ID, and MACOS_NOTARY_ISSUER_ID, are required for notarized releases" >&2
     exit 1
   fi
   echo "macOS notary credentials are not set; skipping notarization for ${archive}"
@@ -19,15 +20,17 @@ if [ -z "${key}" ] && [ -z "${key_id}" ] && [ -z "${issuer_id}" ]; then
   exit 0
 fi
 
-missing=0
-for name in MACOS_NOTARY_KEY MACOS_NOTARY_KEY_ID MACOS_NOTARY_ISSUER_ID; do
-  if [ -z "${!name:-}" ]; then
-    echo "${name} is required when notarization is configured" >&2
-    missing=1
+if [ -z "${keychain_profile}" ]; then
+  missing=0
+  for name in MACOS_NOTARY_KEY MACOS_NOTARY_KEY_ID MACOS_NOTARY_ISSUER_ID; do
+    if [ -z "${!name:-}" ]; then
+      echo "${name} is required when notarization is configured" >&2
+      missing=1
+    fi
+  done
+  if [ "${missing}" -ne 0 ]; then
+    exit 1
   fi
-done
-if [ "${missing}" -ne 0 ]; then
-  exit 1
 fi
 
 if ! command -v xcrun >/dev/null 2>&1; then
@@ -42,6 +45,16 @@ case "${archive}" in
     exit 1
     ;;
 esac
+
+if [ -n "${keychain_profile}" ]; then
+  xcrun notarytool submit "${archive}" \
+    --keychain-profile "${keychain_profile}" \
+    --wait \
+    --timeout 20m
+
+  printf "notarized\n" >"${marker}"
+  exit 0
+fi
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "${tmpdir}"' EXIT
