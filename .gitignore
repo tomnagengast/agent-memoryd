@@ -29,5 +29,8 @@ lib/
 coverage.out
 specs/logs/
 
+# Local release credentials (never commit)
+.env
+
 # Riptide artifacts (cloud-synced)
 .humanlayer/tasks/
