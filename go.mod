@@ -9,7 +9,7 @@ require (
 	charm.land/lipgloss/v2 v2.0.4
 	github.com/modelcontextprotocol/go-sdk v1.6.1
 	github.com/spf13/cobra v1.10.2
-	github.com/zvec-ai/zvec-go v0.5.0
+	github.com/zvec-ai/zvec-go v0.6.0
 )
 
 require (
